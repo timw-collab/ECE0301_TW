@@ -3,5 +3,5 @@
 double CurrentSource::get_current() const
 {
   // TODO
-  return get_value();
+  return 0.0;
 }

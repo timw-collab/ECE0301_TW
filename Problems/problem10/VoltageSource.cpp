@@ -3,5 +3,5 @@
 double VoltageSource::get_voltage() const
 {
   // TODO
-  return get_value();
+  return 0.0;
 }
