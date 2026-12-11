@@ -58,6 +58,7 @@ public:
 
 private:
       Grid<Agent> simgrid;
+      bool inside(Location loc) const;
       Location loc_from_direction(Location loc, Direction dir);
       void update_acorn(Location loc);
       void update_squirrel(Location loc);
