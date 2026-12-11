@@ -31,10 +31,7 @@ Location Simulator::loc_from_direction(Location loc, Direction dir)
   return newloc;
 }
 
-void Simulator::update_acorn(Location loc)
-{
-  // TODO
-  // True if loc is inside the grid
+// True if loc is inside the grid
 bool Simulator::inside(Location loc) const
 {
   return loc.row >= 0 && loc.col >= 0 && loc.row < size() && loc.col < size();
@@ -45,24 +42,23 @@ void Simulator::update_acorn(Location loc)
 {
   Agent *a = simgrid.get_cell(loc);
   // not enough energy, so just photosynthesize
-  if (!a->can_act())
+  if (!(*a).can_act())
   {
-    a->energize(0);
+    (*a).energize(0);
     return;
   }
   for (int i = 0; i < Acorn::MOVES; i++)
   {
-    Location target = loc_from_direction(loc, a->action());
+    Location target = loc_from_direction(loc, (*a).action());
     if (inside(target) && get_type(target) == NONE)
     {
       // grow, then pay energy and update the direction
       set(target, ACORN);
-      a->act();
+      (*a).act();
       return;
     }
-    a->next_action();
+    (*a).next_action();
   }
-}
 }
 
 void Simulator::update_squirrel(Location loc)
@@ -90,21 +86,53 @@ int Simulator::size() const
   return simgrid.get_size();
 }
 
+// Returns the type of the agent at loc, or NONE if empty
 AgentType Simulator::get_type(Location loc) const
 {
-  // TODO
-  return NONE;
+  // empty cell
+  if (simgrid.get_cell(loc) == nullptr)
+  {
+    return NONE;
+  }
+  return (*simgrid.get_cell(loc)).get_type();
 }
 
+// Creates a new agent of atype at loc if the cell is empty
 bool Simulator::set(Location loc, AgentType atype)
 {
-  // TODO
-  return false;
+  if (atype == NONE || simgrid.get_cell(loc) != nullptr)
+  {
+    return false;
+  }
+  if (atype == ACORN)
+  {
+    simgrid.set_cell(loc, new Acorn());
+  }
+  else if (atype == SQUL)
+  {
+    simgrid.set_cell(loc, new Squirrel());
+  }
+  else
+  {
+    simgrid.set_cell(loc, new Fox());
+  }
+  return true;
 }
 
+// True if there are no squirrels or foxes left
 bool Simulator::done() const
 {
-  // TODO
+  for (int r = 0; r < size(); r++)
+  {
+    for (int c = 0; c < size(); c++)
+    {
+      AgentType t = get_type(Location{r, c});
+      if (t == SQUL || t == FOX)
+      {
+        return false;
+      }
+    }
+  }
   return true;
 }
 
