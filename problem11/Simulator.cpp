@@ -34,6 +34,35 @@ Location Simulator::loc_from_direction(Location loc, Direction dir)
 void Simulator::update_acorn(Location loc)
 {
   // TODO
+  // True if loc is inside the grid
+bool Simulator::inside(Location loc) const
+{
+  return loc.row >= 0 && loc.col >= 0 && loc.row < size() && loc.col < size();
+}
+
+// Photosynthesizes, or grows a new acorn in the first empty direction
+void Simulator::update_acorn(Location loc)
+{
+  Agent *a = simgrid.get_cell(loc);
+  // not enough energy, so just photosynthesize
+  if (!a->can_act())
+  {
+    a->energize(0);
+    return;
+  }
+  for (int i = 0; i < Acorn::MOVES; i++)
+  {
+    Location target = loc_from_direction(loc, a->action());
+    if (inside(target) && get_type(target) == NONE)
+    {
+      // grow, then pay energy and update the direction
+      set(target, ACORN);
+      a->act();
+      return;
+    }
+    a->next_action();
+  }
+}
 }
 
 void Simulator::update_squirrel(Location loc)
