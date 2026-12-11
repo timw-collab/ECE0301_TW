@@ -16,7 +16,8 @@ TODO (Milestone 3, Step 3a of the problem statement)
 class Squirrel : public Agent
 {
 private:
-  // TODO: your private members
+  int energy;
+  Direction dir;
 
 public:
   static const int MOVES;
