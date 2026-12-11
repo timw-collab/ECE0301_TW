@@ -3,53 +3,73 @@
 const int Fox::MOVES = 4;
 const int Fox::MOVE_ENERGY = 7;
 
+// Default constructor, starts with 7 times MOVE_ENERGY at the first UP
 Fox::Fox()
 {
-  // TODO
+  energy = 7 * MOVE_ENERGY;
+  step = 0;
 }
 
+// Energy constructor, starts with e at the first UP
 Fox::Fox(int e)
 {
-  // TODO
+  energy = e;
+  step = 0;
 }
 
+// Returns FOX
 AgentType Fox::get_type() const
 {
-  // TODO
-  return NONE;
+  return FOX;
 }
 
+// Returns the current energy
 int Fox::get_energy() const
 {
-  // TODO
-  return 0;
+  return energy;
 }
 
+// Adds e to the energy
 void Fox::energize(int e)
 {
-  // TODO
+  energy = energy + e;
 }
 
+// Returns the current direction, steps 0 to 2 are UP and step 3 is LEFT
 Direction Fox::action() const
 {
-  // TODO
-  return RIGHT;
+  if (step == 3)
+  {
+    return LEFT;
+  }
+  return UP;
 }
 
+// Moves to the next step in UP, UP, UP, LEFT and returns its direction
 Direction Fox::next_action()
 {
-  // TODO
-  return RIGHT;
+  step = (step + 1) % MOVES;
+  return action();
 }
 
+// True if the energy is above 0
 bool Fox::can_act() const
 {
-  // TODO
-  return false;
+  return energy > 0;
 }
 
+// Pays MOVE_ENERGY (not below 0) and advances the direction
 bool Fox::act()
 {
-  // TODO
-  return false;
+  if (!can_act())
+  {
+    return false;
+  }
+  energy = energy - MOVE_ENERGY;
+  if (energy < 0)
+  {
+    energy = 0;
+  }
+  next_action();
+  return true;
 }

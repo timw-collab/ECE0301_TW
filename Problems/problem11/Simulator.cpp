@@ -93,9 +93,36 @@ void Simulator::update_squirrel(Location loc)
   (*s).act();
 }
 
+// Removes a dead fox, otherwise moves (and eats a squirrel) and pays energy
 void Simulator::update_fox(Location loc)
 {
-  // TODO
+  Agent *f = simgrid.get_cell(loc);
+  // 0 energy, the fox is removed
+  if (!(*f).can_act())
+  {
+    remove(loc);
+    return;
+  }
+  for (int i = 0; i < Fox::MOVES; i++)
+  {
+    Location target = loc_from_direction(loc, (*f).action());
+    if (inside(target) && get_type(target) == NONE)
+    {
+      simgrid.move(loc, target);
+      break;
+    }
+    if (inside(target) && get_type(target) == SQUL)
+    {
+      // eat the squirrel, then move into its cell
+      (*f).energize((*simgrid.get_cell(target)).get_energy());
+      remove(target);
+      simgrid.move(loc, target);
+      break;
+    }
+    (*f).next_action();
+  }
+  // pay energy and update the direction, even when stuck
+  (*f).act();
 }
 
 // Public methods.

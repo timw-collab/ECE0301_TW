@@ -416,6 +416,10 @@ TEST_CASE("Simulator: Fox animation (add your own REQUIRE statements)", "[simula
   REQUIRE(si.set(Location{3, 3}, SQUL));
   REQUIRE(si.set(Location{1, 2}, ACORN));
   si.export_animation("fox_animation", 7, 90); // 7 steps, exported as a gif; compare with the statement
+
+  // after 7 ticks the fox is stuck in the top-left corner and the squirrel was eaten
+  REQUIRE(si.get_type(Location{0, 0}) == FOX);
+  REQUIRE_FALSE(si.done());
 }
 
 // The whole park from the top of the problem statement.
@@ -439,4 +443,125 @@ TEST_CASE("Simulator: the whole park", "[simulator]")
   si.export_animation("my_park", 18, 45);
 }
 
-// TODO: Your test cases here (Section 5 of the problem statement)
+// My test cases (Section 5 of the problem statement)
+
+// Grid: errors for bad sizes and bad locations
+TEST_CASE("My test: Grid errors", "[mine]")
+{
+  REQUIRE_THROWS_AS(Grid<int>(0), std::invalid_argument);
+  Grid<int> g(3);
+  REQUIRE_THROWS_AS(g.resize(-2), std::invalid_argument);
+  REQUIRE_THROWS_AS(g.get_cell(Location{-1, 0}), std::out_of_range);
+  REQUIRE_THROWS_AS(g.move(Location{0, 0}, Location{0, 3}), std::out_of_range);
+  g.resize(5);
+  REQUIRE(g.get_size() == 5);
+}
+
+// Acorn: act does nothing without enough energy
+TEST_CASE("My test: Acorn act fails", "[mine]")
+{
+  Acorn a(Acorn::GROW_ENERGY - 1);
+  REQUIRE_FALSE(a.act());
+  REQUIRE(a.get_energy() == Acorn::GROW_ENERGY - 1);
+  REQUIRE(a.action() == LEFT);
+}
+
+// Acorn: predict first, corner acorn with a left neighbor grows down
+TEST_CASE("My test: Acorn grows down", "[mine]")
+{
+  Simulator si(3);
+  REQUIRE(si.set(Location{0, 1}, ACORN));
+  REQUIRE(si.set(Location{0, 2}, ACORN));
+  si.energize(Location{0, 2}, 10); // 5 + 5 + 10 = 20
+  si.update();
+  REQUIRE(si.get_type(Location{1, 2}) == ACORN);
+  Simulator si_cp(3);
+  REQUIRE(si_cp.set(Location{0, 1}, ACORN));
+  REQUIRE(si_cp.set(Location{0, 2}, ACORN));
+  si_cp.energize(Location{0, 2}, 10);
+  si_cp.export_animation("my_acorn_down", 1);
+}
+
+// Squirrel: act does nothing at 0 energy
+TEST_CASE("My test: Squirrel act fails", "[mine]")
+{
+  Squirrel s(0);
+  REQUIRE_FALSE(s.can_act());
+  REQUIRE_FALSE(s.act());
+  REQUIRE(s.action() == UP);
+}
+
+// Squirrel: eats an acorn and does not move onto a fox
+TEST_CASE("My test: Squirrel eats and avoids fox", "[mine]")
+{
+  Simulator si(3);
+  REQUIRE(si.set(Location{1, 1}, SQUL));
+  REQUIRE(si.set(Location{0, 1}, ACORN));
+  si.update(); // acorn goes to 10, then squirrel eats it: 20 + 10 - 5 = 25
+  REQUIRE(si.get_type(Location{0, 1}) == SQUL);
+  REQUIRE(si.get_type(Location{1, 1}) == NONE);
+
+  Simulator si2(3);
+  REQUIRE(si2.set(Location{1, 1}, SQUL));
+  REQUIRE(si2.set(Location{0, 1}, FOX));
+  REQUIRE(si2.set(Location{1, 0}, FOX));
+  REQUIRE(si2.set(Location{0, 0}, ACORN)); // keeps both foxes stuck
+  si2.update(); // squirrel is boxed in by foxes so it stays
+  REQUIRE(si2.get_type(Location{1, 1}) == SQUL);
+}
+
+// Fox: direction sequence is UP, UP, UP, LEFT
+TEST_CASE("My test: Fox actions", "[mine]")
+{
+  Fox f;
+  REQUIRE(f.get_type() == FOX);
+  REQUIRE(f.get_energy() == 7 * Fox::MOVE_ENERGY);
+  REQUIRE(f.action() == UP);
+  REQUIRE(f.next_action() == UP);
+  REQUIRE(f.next_action() == UP);
+  REQUIRE(f.next_action() == LEFT);
+  REQUIRE(f.next_action() == UP);
+  Fox f2(3);
+  REQUIRE(f2.act());
+  REQUIRE(f2.get_energy() == 0); // not below 0
+}
+
+// Fox: predict first, acorn above and squirrel on the left, no meal
+TEST_CASE("My test: Fox blocked by acorn", "[mine]")
+{
+  Simulator si(3);
+  REQUIRE(si.set(Location{1, 1}, ACORN));
+  REQUIRE(si.set(Location{2, 0}, SQUL));
+  REQUIRE(si.set(Location{2, 1}, FOX));
+  si.update();
+  REQUIRE(si.get_type(Location{1, 0}) == SQUL);
+  REQUIRE(si.get_type(Location{2, 0}) == FOX);
+  REQUIRE(si.get_type(Location{1, 1}) == ACORN);
+}
+
+// Fox: predict first, squirrel walks into the fox and gets eaten
+TEST_CASE("My test: Fox eats squirrel", "[mine]")
+{
+  Simulator si(3);
+  REQUIRE(si.set(Location{0, 2}, SQUL));
+  REQUIRE(si.set(Location{1, 1}, FOX));
+  si.update();
+  REQUIRE(si.get_type(Location{0, 1}) == FOX);
+  REQUIRE(si.get_type(Location{0, 2}) == NONE);
+  REQUIRE(si.get_type(Location{1, 1}) == NONE);
+}
+
+// Simulator: done, remove, and clear
+TEST_CASE("My test: Simulator done and clear", "[mine]")
+{
+  Simulator si(4);
+  REQUIRE(si.set(Location{2, 2}, FOX));
+  REQUIRE_FALSE(si.done());
+  REQUIRE_FALSE(si.energize(Location{0, 0}, 5)); // empty cell
+  REQUIRE(si.remove(Location{2, 2}));
+  REQUIRE(si.done());
+  REQUIRE(si.set(Location{1, 1}, SQUL));
+  si.clear();
+  REQUIRE(si.done());
+  REQUIRE(si.get_type(Location{1, 1}) == NONE);
+}
